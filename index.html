@@ -1,0 +1,175 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row =>
+                    row.some(cell => cell !== '' && cell !== null && cell !== undefined)
+                );
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleming's Right-Hand Rule Simulation</title>
+    <style>
+        canvas {
+            display: block;
+            margin: 20px auto;
+            border: 1px solid black;
+        }
+        #controls {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            margin-bottom: 10px;
+        }
+        select {
+            margin: 0 10px;
+            padding: 5px;
+        }
+        h1 {
+            text-align: center;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+</head>
+<body>
+    <h1>Fleming's Right-Hand Rule Simulation</h1>
+    <div id="controls">
+        <label for="B_dir">Magnetic Field Direction:</label>
+        <select id="B_dir">
+            <option value="into">Into page</option>
+            <option value="out">Out of page</option>
+        </select>
+        <label for="v_dir">Motion Direction (Applied Force):</label>
+        <select id="v_dir">
+            <option value="right">Right</option>
+            <option value="left">Left</option>
+        </select>
+    </div>
+    <div id="p5Canvas"></div>
+    <script>
+        let blue, red;
+
+        function setup() {
+            let canvas = createCanvas(800, 600);
+            canvas.parent('p5Canvas');
+            textAlign(CENTER, CENTER);
+            blue = color(0, 0, 255);
+            red = color(255, 0, 0);
+        }
+
+        function draw() {
+            background(220);
+
+            // Get current selections
+            let B_dir = document.getElementById('B_dir').value;
+            let v_dir = document.getElementById('v_dir').value;
+
+            // Compute I_dir using Fleming's Right-Hand Rule
+            let v_sign = (v_dir === 'right') ? 1 : -1;
+            let B_sign = (B_dir === 'out') ? 1 : -1;
+            let I_y = - v_sign * B_sign;
+            let I_dir = (I_y > 0) ? 'up' : 'down';
+
+            // Draw wire
+            stroke(0);
+            strokeWeight(2);
+            line(400, 200, 400, 400);
+
+            // Draw B symbol
+            if (B_dir === 'into') {
+                drawX(350, 250);
+                drawX(450, 250);
+                drawX(350, 350);
+                drawX(450, 350);
+            } else {
+                fill(0);
+                drawDot(350, 250);
+                drawDot(450, 250);
+                drawDot(350, 350);
+                drawDot(450, 350);
+            }
+            noStroke();
+            fill(0);
+            textSize(16);
+            text("B", 450, 300);
+
+            // Draw F arrow (blue, labeled F)
+            stroke(blue);
+            strokeWeight(2);
+            if (v_dir === 'right') {
+                line(400, 300, 430, 300);
+                line(425, 295, 430, 300);
+                line(425, 305, 430, 300);
+            } else {
+                line(400, 300, 370, 300);
+                line(375, 295, 370, 300);
+                line(375, 305, 370, 300);
+            }
+            noStroke();
+            fill(0);
+            text("F", 435, 290);
+
+            // Draw I arrow (red)
+            stroke(red);
+            strokeWeight(2);
+            if (I_dir === 'up') {
+                line(400, 350, 400, 250);
+                line(395, 255, 400, 250);
+                line(405, 255, 400, 250);
+            } else {
+                line(400, 250, 400, 350);
+                line(395, 345, 400, 350);
+                line(405, 345, 400, 350);
+            }
+            noStroke();
+            fill(0);
+            text("I", 410, I_dir === 'up' ? 240 : 360);
+
+            // Add explanation
+            fill(0);
+            textSize(18);
+            textAlign(LEFT);
+            text("Fleming's Right-Hand Rule:", 50, 50);
+            text("Thumb: Direction of motion (F)", 50, 80);
+            text("First finger: Direction of magnetic field (B)", 50, 110);
+            text("Second finger: Direction of induced current (I)", 50, 140);
+            textAlign(CENTER);
+        }
+
+        function drawX(x, y) {
+            stroke(0);
+            strokeWeight(2);
+            line(x - 5, y - 5, x + 5, y + 5);
+            line(x - 5, y + 5, x + 5, y - 5);
+        }
+
+        function drawDot(x, y) {
+            ellipse(x, y, 10, 10);
+        }
+    </script>
+</body>
+</html>
